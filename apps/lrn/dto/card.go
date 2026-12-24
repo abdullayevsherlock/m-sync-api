@@ -1,0 +1,24 @@
+package dto
+
+import (
+	"encoding/json"
+
+	"github.com/google/uuid"
+
+	"github.com/abdullayevsherlock/m-sync-api/apps/lrn/model"
+)
+
+type Cards struct {
+	Cards []model.Card `json:"cards"`
+}
+
+type AddCards struct {
+	Cards []NewCard `json:"cards" validate:"required,dive"`
+}
+
+type NewCard struct {
+	ID    uuid.UUID       `json:"id" validate:"required"`
+	SubID *uuid.UUID      `json:"sub_id"`
+	Kind  string          `json:"kind" validate:"required"`
+	Body  json.RawMessage `json:"body" validate:"required"`
+}

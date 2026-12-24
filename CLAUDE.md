@@ -2,8 +2,8 @@
 
 One backend for all of the owner's own phone apps. The first app is Learner (`../learner`).
 The code style is chosen (2026-12-24): follow [code-lab/i-mix](code-lab/i-mix/apps/lrn), the real code starts
-from it. So far there is only the key check, `ping` and `live`. **Next: the tables and the sync, from the
-contract** (`lrn.md` below), agreed for now on 2026-12-24. The lab's endpoints are only examples.
+from it. Everything in Learner's contract (`lrn.md` below) is built and tested. It runs in Docker as
+`m-sync-api`, port `8140`; after a change: `docker compose up -d --build`.
 
 **Read first**, in the owner's private brief next to this repo (same place on both machines):
 

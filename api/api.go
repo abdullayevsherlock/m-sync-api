@@ -34,10 +34,13 @@ func NeedKey(key string) echo.MiddlewareFunc {
 	}
 }
 
-var validate = validator.New()
+var validate = validator.New(validator.WithRequiredStructEnabled())
 
 // Read fills a dto from the request and checks its `validate` tags.
 func Read(c echo.Context, dto any) error {
+	// A body is always JSON, also when the sender forgot to say so. Otherwise Echo reads nothing
+	// from it, and the answer is still "ok".
+	c.Request().Header.Set("Content-Type", "application/json")
 	if err := c.Bind(dto); err != nil {
 		return err
 	}

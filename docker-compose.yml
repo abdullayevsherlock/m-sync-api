@@ -1,0 +1,17 @@
+# Run from this folder, so direnv has loaded .envrc:  docker compose up -d --build
+services:
+  m-sync-api:
+    build: .
+    container_name: m-sync-api
+    restart: always
+    environment:
+      ADDR: ":8140"
+      DATABASE_URL: ${DATABASE_URL:?load .envrc first (direnv allow)}
+      LRN_KEY: ${LRN_KEY:?load .envrc first (direnv allow)}
+    ports:
+      - "8140:8140" # phones reach it at 10.42.0.1, the Wi-Fi hotspot
+    networks: [infra]
+
+networks:
+  infra:
+    external: true # the shared Postgres is there, as "postgres"

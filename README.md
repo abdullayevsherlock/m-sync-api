@@ -8,20 +8,40 @@ keeps a copy and brings new things to it.
 - Go, Postgres, one Docker container.
 
 ```
-main.go         starts the server, connects every app
-api/            what every app's handlers use: the key check, reading a request, errors
-api/live/       tells the phones at once when something changed
-apps/lrn/       Learner. lrn.go lists all its addresses
+main.go             starts the server, connects every app
+api/                what every app's handlers use: the key check, reading a request, errors, the database
+api/live/           tells the phones at once when something changed
+apps/lrn/lrn.go     Learner, all its addresses
+apps/lrn/handler/   reads the request, calls the service, answers
+apps/lrn/service/   the rules and the database (GORM)
+apps/lrn/model/     the tables
+apps/lrn/dto/       requests and answers that are not just one model
 ```
 
-Learner has `ping` and `live` so far. Its tables and the sync come next, in `handler/`, `service/`,
-`model/` and `dto/`, like in [code-lab/i-mix](code-lab/i-mix/apps/lrn). [code-lab/](code-lab/README.md)
-has the nine styles that were compared before choosing this one.
+The most important file is [service/sync.go](apps/lrn/service/sync.go): it saves what the phone sends and
+gives back what is newer. [code-lab/](code-lab/README.md) has the nine code styles that were compared before
+choosing this one.
 
 ## Run it
 
 ```bash
-LRN_KEY=<any key> ADDR=:8140 go run .
+DATABASE_URL=postgres://… LRN_KEY=<any key> ADDR=:8140 go run .
 curl -H 'Authorization: Bearer <the key>' localhost:8140/api/lrn/ping
-go test ./...
+```
+
+It makes its own tables, in the schema `lrn`. In Docker, with `DATABASE_URL` and `LRN_KEY` in `.envrc`:
+
+```bash
+docker compose up -d --build
+docker logs m-sync-api
+```
+
+## Test it
+
+The tests need a Postgres they can throw away. Without `TEST_DATABASE_URL` most of them are skipped.
+
+```bash
+docker run --rm -d --name msync-test-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:55432:5432 postgres:16
+TEST_DATABASE_URL=postgres://postgres@localhost:55432 go test ./...
+docker stop msync-test-pg
 ```

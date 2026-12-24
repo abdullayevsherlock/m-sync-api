@@ -11,8 +11,13 @@ import (
 )
 
 func main() {
+	db, err := api.OpenDB(os.Getenv("DATABASE_URL"))
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	e := api.New()
-	if err := lrn.Start(e.Group("/api/lrn"), os.Getenv("LRN_KEY")); err != nil {
+	if err := lrn.Start(e.Group("/api/lrn"), db, os.Getenv("LRN_KEY")); err != nil {
 		log.Fatal(err)
 	}
 	log.Fatal(e.Start(os.Getenv("ADDR")))
