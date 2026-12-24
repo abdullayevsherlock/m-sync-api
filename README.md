@@ -19,8 +19,7 @@ apps/lrn/dto/       requests and answers that are not just one model
 ```
 
 The most important file is [service/sync.go](apps/lrn/service/sync.go): it saves what the phone sends and
-gives back what is newer. [code-lab/](code-lab/README.md) has the nine code styles that were compared before
-choosing this one.
+gives back what is newer.
 
 ## Run it
 
