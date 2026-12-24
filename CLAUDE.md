@@ -2,15 +2,15 @@
 
 One backend for all of the owner's own phone apps. The first app is Learner (`../learner`).
 The code style is chosen (2026-12-24): follow [code-lab/i-mix](code-lab/i-mix/apps/lrn), the real code starts
-from it. So far there is only the key check, `ping` and `live`. **The tables and the sync wait until the
-owner agrees to the contract** (`lrn.md` below).
+from it. So far there is only the key check, `ping` and `live`. **Next: the tables and the sync, from the
+contract** (`lrn.md` below), agreed for now on 2026-12-24. The lab's endpoints are only examples.
 
 **Read first**, in the owner's private brief next to this repo (same place on both machines):
 
 | You need | Read |
 |---|---|
 | What this backend is, the owner's rules for it, and what is only suggested | `../_abdullayevsh_claude/3y-project-ideas/m-sync-api.md` |
-| What Learner and this backend send each other. **A draft: agree on it with the owner before building** | `../_abdullayevsh_claude/3y-project-ideas/m-sync-api/lrn.md` |
+| What Learner and this backend send each other: the contract to build from | `../_abdullayevsh_claude/3y-project-ideas/m-sync-api/lrn.md` |
 | The machine it runs on, and the ports in use | `../_abdullayevsh_claude/devices/mb-i3/README.md` |
 | The shared Postgres, `direnv`, `gc2` | `../_abdullayevsh_claude/me/tools.md` |
 
