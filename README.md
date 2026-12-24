@@ -7,4 +7,21 @@ keeps a copy and brings new things to it.
 - Simple first. Copy-paste between apps is fine; a clever shared layer is not.
 - Go, Postgres, one Docker container.
 
-No code yet (2026-12-23).
+```
+main.go         starts the server, connects every app
+api/            what every app's handlers use: the key check, reading a request, errors
+api/live/       tells the phones at once when something changed
+apps/lrn/       Learner. lrn.go lists all its addresses
+```
+
+Learner has `ping` and `live` so far. Its tables and the sync come next, in `handler/`, `service/`,
+`model/` and `dto/`, like in [code-lab/i-mix](code-lab/i-mix/apps/lrn). [code-lab/](code-lab/README.md)
+has the nine styles that were compared before choosing this one.
+
+## Run it
+
+```bash
+LRN_KEY=<any key> ADDR=:8140 go run .
+curl -H 'Authorization: Bearer <the key>' localhost:8140/api/lrn/ping
+go test ./...
+```

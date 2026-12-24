@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info: { title: Learner, version: "1" }
+
+paths:
+  /api/lrn/ping:
+    get:
+      operationId: ping
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+
+  /api/lrn/cards:
+    get:
+      operationId: listCards
+      parameters:
+        - { name: since, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: Cards newer than since
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cards]
+                properties:
+                  cards: { type: array, items: { $ref: "#/components/schemas/Card" } }
+    post:
+      operationId: addCards
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cards]
+              properties:
+                cards: { type: array, items: { $ref: "#/components/schemas/NewCard" } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+components:
+  responses:
+    Ok:
+      description: Done
+      content:
+        application/json:
+          schema: { type: object, required: [ok], properties: { ok: { type: boolean } } }
+    BadRequest:
+      description: Bad data. Nothing was saved
+      content:
+        application/json:
+          schema: { type: object, required: [error], properties: { error: { type: string } } }
+
+  schemas:
+    Kind:
+      type: string
+      enum: [word, picture, question, say, thought]
+    Body:
+      description: Depends on the kind
+      type: object
+      x-go-type: json.RawMessage
+    NewCard:
+      type: object
+      required: [id, kind, body]
+      properties:
+        id: { type: string, format: uuid }
+        sub_id: { type: string, format: uuid, nullable: true }
+        kind: { $ref: "#/components/schemas/Kind" }
+        body: { $ref: "#/components/schemas/Body" }
+    Card:
+      type: object
+      required: [id, rev, sub_id, kind, body, state, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        rev: { type: integer, format: int64 }
+        sub_id: { type: string, format: uuid, nullable: true }
+        kind: { $ref: "#/components/schemas/Kind" }
+        body: { $ref: "#/components/schemas/Body" }
+        state: { type: string }
+        updated_at: { type: string, format: date-time }

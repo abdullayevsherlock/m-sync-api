@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backend code styles</title>
+<meta name="claude:search" content="Nine ways to write the same small Go backend, side by side: one file, one folder per app, layers, one file per action, SQL first, contract first, clean architecture, actions with a WebSocket, and layers per app with a WebSocket. Pick a style, open its files, compare size and effort, and copy the choice. A code viewer with a file tree, white with a yellow accent.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--soft:light-dark(#55606b,#a3aeb9);--line:light-dark(#dde2e7,#2b333b);--code:light-dark(#f6f7f8,#171d23);--hit:#ffd84a;--kw:light-dark(#8a2be2,#c9a2ff);--str:light-dark(#0a6b3d,#8fdcae);--com:light-dark(#66717c,#8b97a3);--num:light-dark(#b0440a,#ffb27d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:clamp(20px,3vw,40px) max(16px,3vw) 56px}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;font-weight:800;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.15;font-weight:800;margin:0}
+h3{font-size:15px;font-weight:700;margin:0 0 4px}
+p{margin:0;max-width:68ch}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:start}
+button:focus-visible{outline:3px solid var(--kw);outline-offset:2px}
+#tabs{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin:24px 0 0}
+#tabs button{min-height:76px;padding:10px 12px;border-radius:10px 10px 0 0;background:var(--code);font-size:14px;line-height:1.25;font-weight:700;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+#tabs b{font-size:20px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+#tabs small{font-size:13px;font-weight:700}
+#tabs [aria-selected=true]{background:var(--hit);color:#101418}
+#about{background:var(--hit);color:#101418;padding:20px clamp(16px,2vw,26px) 24px;border-radius:0 0 12px 12px;display:grid;gap:18px}
+#about header{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:start}
+#about header>div{flex:1 1 380px}
+#about header p{margin-top:6px}
+#copy{background:#101418;color:#fff;border-radius:8px;min-height:44px;padding:8px 18px;font-weight:700}
+#facts{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+#facts p{font-size:15px;line-height:1.5}
+#code{display:grid;grid-template-columns:250px 1fr;gap:0;margin-top:16px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#tree{padding:12px 8px;border-inline-end:1px solid var(--line);font:400 13px/1.4 "JetBrains Mono",ui-monospace,monospace}
+#tree span{display:block;padding:8px 8px 2px;color:var(--soft);overflow-wrap:anywhere}
+#tree button{display:block;width:100%;padding:7px 8px;border-radius:6px;overflow-wrap:anywhere}
+#tree .in{padding-inline-start:22px}
+#tree small{font-size:13px;color:var(--soft)}
+#tree [aria-current=true]{background:var(--hit);color:#101418;font-weight:600}#tree [aria-current=true] small{color:inherit}
+pre{margin:0;padding:16px 18px;background:var(--code);overflow:auto;max-height:78vh;font:400 13.5px/1.6 "JetBrains Mono",ui-monospace,monospace;tab-size:4;font-variant-ligatures:none}
+pre i{font-style:normal}.k{color:var(--kw)}.s{color:var(--str)}.c{color:var(--com)}.n{color:var(--num)}
+#flow{margin-top:52px}#flow>p{margin-top:8px}
+#flow ol{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+#flow li{background:var(--code);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}#flow li:nth-child(3){background:var(--hit);color:#101418}
+#flow li p{font-size:14px;line-height:1.45}#flow li>code{margin-top:auto;padding-top:6px;font:400 13px/1.5 "JetBrains Mono",ui-monospace,monospace}
+#compare{margin-top:52px;display:grid;gap:8px}
+#compare>p{margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:14px;text-align:start;color:var(--soft);font-weight:700;padding:6px 14px 6px 0;vertical-align:bottom}
+td{border-top:1px solid var(--line);padding:10px 14px 10px 0;vertical-align:top}
+td:first-child{font-weight:700;width:23%}td:nth-child(2){width:34%}
+.bar{display:flex;align-items:center;gap:8px}.bar i{display:block;height:18px;background:var(--ink);border-radius:2px}.bar i+i{background:repeating-linear-gradient(135deg,var(--soft) 0 2px,transparent 2px 5px);margin-inline-start:-8px}
+.mine{background:var(--hit);color:#101418;border-radius:4px;padding:1px 7px;font-size:13px;font-weight:700;white-space:nowrap}
+#tabs [aria-selected=true] .mine,#about .mine{background:#101418;color:#fff}
+#pick{margin-top:44px;display:grid;gap:10px}#pick code,#flow p code{font:400 .9em "JetBrains Mono",ui-monospace,monospace}
+@media(max-width:900px){#tabs{display:flex;overflow-x:auto}#tabs button{flex:0 0 132px}#facts,#flow ol{grid-template-columns:1fr;gap:12px}#code{grid-template-columns:1fr}#tree{border-inline-end:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center}#tree span{flex:0 0 100%}#tree button,#tree .in{width:auto;min-height:40px;padding:7px 10px}}
+@media(max-width:640px){table,tbody,tr,td{display:block}thead{display:none}tr{padding:12px 0;border-top:1px solid var(--line)}td,td:first-child,td:nth-child(2){border:0;padding:2px 0;width:auto}td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
+</style>
+</head>
+<body>
+<main>
+<h1>Backend code styles</h1>
+<p>The same small backend, written nine ways: a key check, <b>ping</b>, <b>add cards</b> and <b>list cards</b>. All nine run and pass the same checks. <b>You chose option I</b>, on 2026-12-24. The real code starts from it.</p>
+
+<div id="tabs" role="tablist" aria-label="Options"></div>
+<section id="about" aria-live="polite">
+  <header><div><h2 id="name"></h2><p id="idea"></p></div><button id="copy">Copy my choice</button></header>
+  <div id="facts">
+    <div><h3>Good</h3><p id="good"></p></div>
+    <div><h3>Not so good</h3><p id="bad"></p></div>
+    <div><h3 id="wsh"></h3><p id="ws"></p></div>
+  </div>
+</section>
+<section id="code"><nav id="tree" aria-label="Files"></nav><pre id="text" tabindex="0"></pre></section>
+
+<section id="flow">
+  <h2>How real time works in option I</h2>
+  <p>The WebSocket does one job: it tells the phone “something changed”. Everything else is a normal HTTP request. A phone that was away has lost nothing, because it asks for all that is new.</p>
+  <ol>
+    <li><h3>The phone opens the app</h3><p>It connects to <code>/api/lrn/live</code> with its key and stays connected.</p></li>
+    <li><h3>Claude adds a card</h3><p>A normal request.</p><code>POST /api/lrn/cards</code></li>
+    <li><h3>Every connected phone hears it</h3><p>The backend pushes at once.</p><code>{"event": "changed"}</code></li>
+    <li><h3>The phone asks what is new</h3><p>A normal request. It says which change it saw last.</p><code>GET /api/lrn/cards?since=120</code></li>
+    <li><h3>The new card is on the phone</h3><p>The answer has only what is newer.</p><code>{"cards": [{"rev": 121, …}]}</code></li>
+  </ol>
+</section>
+
+<section id="compare">
+  <h2>How much code, and how much work</h2>
+  <p>Lines you write yourself; the striped part is generated. “One new field” is how many of your own files change when a card gets one more field, counted from where <code>sub_id</code> appears in each option. Only H and I include a WebSocket, and I has four models where the others have one.</p>
+  <table><thead><tr><th>Option</th><th>Lines</th><th>Files</th><th>One new field</th><th>WebSocket</th><th>You said</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+
+<section id="pick">
+  <h2>What was decided in option I, and why</h2>
+  <p><b>service, not repo or store.</b> GORM already does what a repo does, so a repo would only pass calls along. The service has the rules and the GORM calls in one place.</p>
+  <p><b>All the addresses are in lrn.go,</b> as one list. The handler folder has only one file per model. SQL is gone, except one line that makes the <code>lrn</code> schema, because GORM can’t.</p>
+  <p><b>A model goes to the phone as it is.</b> A dto is for what the phone sends, so it can’t set things like <code>state</code>. That removes most of C’s copying.</p>
+  <p><b>One Service for the whole app,</b> split into a file per model. It will help later, when one sync has to save cards, reviews and notes together.</p>
+  <p><b>All models share one change number.</b> The phone remembers one number, not one for every table.</p>
+  <p><b>api has only a few small things:</b> make the server, ping, check the key, read a dto, send an error. The WebSocket is in <code>api/live</code>, named after what it is for, because the way it works may change one day. There is no <code>common</code> folder.</p>
+</section>
+</main>
+<script>
+{
+const data = "DATA"
+const $ = id => document.getElementById(id)
+const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const words = {
+  go: 'package import func return if else for range var const type struct interface switch case default nil true false defer map string bool int64 error any',
+  sql: 'create schema table sequence if not exists primary key null default select insert into values from where order by on conflict do nothing',
+  yaml: 'true false',
+}
+const comment = { go: '\\/\\/.*', sql: '--.*', yaml: '#(?=\\s).*' }
+function paint(path, text) {
+  const lang = path.split('.').pop()
+  const kw = new Set(words[lang].split(' '))
+  const token = new RegExp(`(${comment[lang]})|("(?:[^"\\\\\\n]|\\\\.)*"|\`[^\`]*\`|'[^'\\n]*')|([A-Za-z_][A-Za-z_0-9]*)|(\\b\\d+\\b)`, 'g')
+  let out = '', at = 0
+  for (const m of text.matchAll(token)) {
+    out += esc(text.slice(at, m.index)); at = m.index + m[0].length
+    const c = m[1] ? 'c' : m[2] ? 's' : m[4] ? 'n' : kw.has(m[3]) || (lang === 'yaml' && text[at] === ':') ? 'k' : ''
+    out += c ? `<i class="${c}">${esc(m[0])}</i>` : esc(m[0])
+  }
+  return out + esc(text.slice(at))
+}
+const mine = '<span class="mine">Chosen</span>'
+let now, file
+
+$('tabs').innerHTML = data.map(o => `<button role="tab" id="tab-${o.id}" data-id="${o.id}"><b>${o.id.toUpperCase()}${o.pick ? mine : ''}</b>${o.name}</button>`).join('')
+
+function openFile(path) {
+  file = path
+  const f = now.files.find(f => f.path === path)
+  $('text').innerHTML = paint(f.path, f.text.trimEnd())
+  $('text').scrollTop = 0
+  for (const b of $('tree').querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.path === path)
+}
+function show(id) {
+  now = data.find(o => o.id === id) || data.find(o => o.pick)
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.id === now.id)
+  const tab = $('tab-' + now.id)
+  $('tabs').scrollLeft = tab.offsetLeft - $('tabs').offsetLeft - 60
+  $('name').textContent = `${now.id.toUpperCase()}. ${now.name}`
+  for (const k of ['idea', 'good', 'bad']) $(k).textContent = now[k]
+  $('wsh').textContent = `WebSocket: ${now.ws[0].toLowerCase()}`
+  $('ws').textContent = now.ws[1]
+  $('copy').textContent = 'Copy my choice'
+  let dir = ''
+  $('tree').innerHTML = now.files.map(f => {
+    const cut = f.path.lastIndexOf('/') + 1, d = f.path.slice(0, cut)
+    const head = d !== dir ? `<span>${esc(d)}</span>` : ''
+    dir = d
+    const tag = f.gen ? ' <small>generated</small>' : f.test ? ' <small>test</small>' : ''
+    return `${head}<button data-path="${esc(f.path)}" class="${d ? 'in' : ''}">${esc(f.path.slice(cut))}${tag}</button>`
+  }).join('')
+  openFile(now.open)
+}
+const max = Math.max(...data.map(o => o.lines + o.gen))
+$('rows').innerHTML = data.map(o => `<tr><td>${o.id.toUpperCase()}. ${o.name} ${o.pick ? mine : ''}</td>
+<td data-l="Lines"><span class="bar"><i style="width:${o.lines / max * 68}%"></i>${o.gen ? `<i style="width:${o.gen / max * 68}%"></i>` : ''}<span>${o.lines}${o.gen ? ` + ${o.gen}` : ''}</span></span></td>
+<td data-l="Files">${o.count}</td><td data-l="One new field">${o.touch.length} files${o.gen ? ', then generate' : ''}</td><td data-l="WebSocket">${o.ws[0]}</td><td data-l="You said">${o.you}</td></tr>`).join('')
+
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.id }
+$('tabs').onkeydown = e => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+  if (!step) return
+  const next = data[(data.indexOf(now) + step + data.length) % data.length]
+  location.hash = next.id
+  $('tab-' + next.id).focus()
+}
+$('tree').onclick = e => { const b = e.target.closest('button'); if (b) openFile(b.dataset.path) }
+$('copy').onclick = async () => {
+  const text = `m-sync-api code style: ${now.id.toUpperCase()} (${now.name})`
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied' } catch { $('copy').textContent = text }
+}
+addEventListener('hashchange', () => show(location.hash.slice(1)))
+show(location.hash.slice(1))
+}
+</script>
+</body>
+</html>

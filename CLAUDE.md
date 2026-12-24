@@ -1,7 +1,9 @@
 # m-sync-api
 
 One backend for all of the owner's own phone apps. The first app is Learner (`../learner`).
-No code yet as of 2026-12-23: it starts on the monoblock.
+The code style is chosen (2026-12-24): follow [code-lab/i-mix](code-lab/i-mix/apps/lrn), the real code starts
+from it. So far there is only the key check, `ping` and `live`. **The tables and the sync wait until the
+owner agrees to the contract** (`lrn.md` below).
 
 **Read first**, in the owner's private brief next to this repo (same place on both machines):
 
@@ -14,7 +16,9 @@ No code yet as of 2026-12-23: it starts on the monoblock.
 
 If a contract changes while building, change its file too, so the app and the backend stay the same.
 
-- **Simple, clean, easy for a developer.** Copy-paste between apps is fine.
+- **Simple, clean, easy for a developer.** Copy-paste between apps is fine; nothing too general.
+- **Echo and GORM, no SQL, no generated code.** An app is `apps/<app>/{handler,service,model,dto}`, one
+  file per model in each. All its addresses are in `apps/<app>/<app>.go`, not in `handler/`.
 - **It runs only on the monoblock** (`mb-i3`, Linux), in Docker, with the shared Postgres there. On the
   MacBook only edit code: no Docker or database. Not sure which one you are on? `uname`.
 - Phones reach it at `10.42.0.1`, the monoblock's Wi-Fi hotspot. It must listen on that address, not

@@ -1,0 +1,25 @@
+# `sqlc generate` reads the SQL and writes apps/lrn/db/. A new app is one more block here.
+version: "2"
+sql:
+  - engine: postgresql
+    schema: apps/lrn/schema.sql
+    queries: apps/lrn/queries.sql
+    gen:
+      go:
+        package: db
+        out: apps/lrn/db
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_empty_slices: true
+        rename:
+          lrn_card: Card
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: uuid
+            nullable: true
+            go_type: { import: github.com/google/uuid, type: UUID, pointer: true }
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: jsonb
+            go_type: encoding/json.RawMessage
