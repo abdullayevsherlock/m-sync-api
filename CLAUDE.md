@@ -26,3 +26,10 @@ If a contract changes while building, change its file too, so the app and the ba
 - This repo is **public**: no keys, no real cards, no personal details. Values live in `.envrc`,
   which is not committed.
 - "push" means commit and push `main`. No `alw…` branches, no `p2r` steps.
+
+## Memory
+
+Memory and notes for this project are kept in `.claude/memory/`, one file per note in `notes/`, not in
+Claude's local memory folder. They are public like the rest of the repo; "push" sends them with the code.
+
+@.claude/memory/MEMORY.md
