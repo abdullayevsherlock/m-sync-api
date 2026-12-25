@@ -18,4 +18,4 @@ type Sub struct {
 	DeletedAt *api.Time   `json:"deleted_at"`
 }
 
-func (Sub) TableName() string { return "lrn.subs" }
+func (Sub) TableName() string { return "lrn_subs" }

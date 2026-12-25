@@ -23,4 +23,4 @@ type Card struct {
 	DeletedAt *api.Time       `json:"deleted_at"`
 }
 
-func (Card) TableName() string { return "lrn.cards" }
+func (Card) TableName() string { return "lrn_cards" }

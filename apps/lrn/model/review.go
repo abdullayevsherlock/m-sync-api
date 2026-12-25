@@ -16,4 +16,4 @@ type Review struct {
 	At     api.Time  `json:"at" gorm:"not null" validate:"required"`
 }
 
-func (Review) TableName() string { return "lrn.reviews" }
+func (Review) TableName() string { return "lrn_reviews" }

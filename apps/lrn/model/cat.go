@@ -19,4 +19,4 @@ type Cat struct {
 	DeletedAt *api.Time `json:"deleted_at"` // not gorm.DeletedAt: that hides the row, and phones must hear about it
 }
 
-func (Cat) TableName() string { return "lrn.cats" }
+func (Cat) TableName() string { return "lrn_cats" }

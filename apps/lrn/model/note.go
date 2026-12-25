@@ -16,4 +16,4 @@ type Note struct {
 	DeletedAt *api.Time `json:"deleted_at"`
 }
 
-func (Note) TableName() string { return "lrn.notes" }
+func (Note) TableName() string { return "lrn_notes" }

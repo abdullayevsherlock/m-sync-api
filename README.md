@@ -28,7 +28,7 @@ DATABASE_URL=postgres://… LRN_KEY=<any key> ADDR=:8140 go run .
 curl -H 'Authorization: Bearer <the key>' localhost:8140/api/lrn/ping
 ```
 
-It makes its own tables, in the schema `lrn`. In Docker, with `DATABASE_URL` and `LRN_KEY` in `.envrc`:
+It makes its own tables, like `lrn_cards`. In Docker, with `DATABASE_URL` and `LRN_KEY` in `.envrc`:
 
 ```bash
 docker compose up -d --build
