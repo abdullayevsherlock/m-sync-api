@@ -5,7 +5,7 @@ import "gorm.io/gorm"
 
 // Migrate makes the tables, and adds the columns that are new.
 func Migrate(db *gorm.DB) error {
-	if err := db.AutoMigrate(&Counter{}, &Cat{}, &Sub{}, &Card{}, &Note{}, &Review{}); err != nil {
+	if err := db.AutoMigrate(&Counter{}, &Cat{}, &Sub{}, &Card{}, &CardHistory{}, &Note{}, &Review{}); err != nil {
 		return err
 	}
 	return db.FirstOrCreate(&Counter{ID: 1}).Error

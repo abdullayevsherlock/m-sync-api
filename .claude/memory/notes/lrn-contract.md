@@ -99,6 +99,8 @@ a second.
   wake each other forever.
 - **It is not strict.** It checks ids and times. It does not check that `kind`, `state` or `grade` is one it
   knows, or that a `sub_id` or `card_id` exists. One "bad" card must not stop every sync after it.
+- **Every version of a card is kept**, from the first one, in the table `lrn_card_history`. Nothing sends it
+  to the app yet. Changes made between two syncs arrive as one version.
 - If the phone's `rev` is bigger than its own, it answers `409`: the database is new or was restored.
 
 ### Rules for the app
@@ -156,6 +158,8 @@ Each of these can be added later without breaking what is above.
 
 - **Suggestions** ("too much on one card, split it"): a new list. The app has no place for them yet.
 - **Claude changing a card I already have.**
+- **Bringing back an old version of a card.** The history is there. It must be saved as a new change, with a
+  later `updated_at`, or the phone's copy wins.
 - **Taking back an answer.** Reviews can get a `deleted_at` when the app has an undo.
 - **Pictures, sounds and HTML as files**: they get their own address and never go inside `body`.
 - **More kinds of live events**, and syncing while the app is closed.

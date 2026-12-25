@@ -59,6 +59,9 @@ func (s *Service) Sync(ctx context.Context, in dto.Sync) (dto.Sync, error) {
 			}
 			changed += saved.RowsAffected
 		}
+		if err := keepHistory(tx, next); err != nil {
+			return 0, err
+		}
 
 		// Still in the same transaction, so the lists and the rev belong together.
 		out.Rev = next

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/abdullayevsherlock/m-sync-api/api"
+	"github.com/abdullayevsherlock/m-sync-api/apps/lrn/model"
 )
 
 // The tests need a Postgres they can throw away; each test makes its own database in it. README.md
@@ -208,6 +210,46 @@ func TestNewestWins(t *testing.T) {
 	out := sync(t, url, object{"rev": 2, "reviews": []object{review}})
 	if got := list(t, out, "reviews", 1)[0]; got["grade"] != "good" || out["rev"] != 3.0 {
 		t.Errorf("rev %v, review %v", out["rev"], got)
+	}
+}
+
+// Every version of a card that was saved is in the history, and nothing else.
+func TestCardHistory(t *testing.T) {
+	t.Parallel()
+	dbURL := newDB(t)
+	url, db := start(t, dbURL), open(t, dbURL)
+
+	// Claude makes a card; adding it again is not a new version.
+	id := uuid.NewString()
+	for range 2 {
+		call(t, "POST", url+"/cards", object{"cards": []object{{"id": id, "kind": "word", "body": object{"title": "original"}}}}, 200)
+	}
+	// The phone changes it, sends that twice, sends an old one, and then deletes it.
+	changed, old, deleted := card(id, "changed", "2099-01-01T00:00:00.000Z"), card(id, "old", "2020-01-01T00:00:00.000Z"), card(id, "changed", "2099-01-02T00:00:00.000Z")
+	deleted["deleted_at"] = deleted["updated_at"]
+	for _, c := range []object{changed, changed, old, deleted} {
+		sync(t, url, object{"rev": 0, "cards": []object{c}})
+	}
+	// A card made on the phone is there too.
+	other := uuid.NewString()
+	sync(t, url, object{"rev": 0, "cards": []object{card(other, "from the phone", "2026-12-24T10:00:00.000Z")}})
+
+	var history []model.CardHistory
+	if err := db.Order("rev").Find(&history).Error; err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, h := range history {
+		got = append(got, fmt.Sprintln(h.CardID, h.Rev, h.State, string(h.Body), h.DeletedAt != nil))
+	}
+	want := []string{
+		fmt.Sprintln(id, 1, "inbox", `{"title":"original"}`, false),
+		fmt.Sprintln(id, 2, "active", `{"title":"changed"}`, false),
+		fmt.Sprintln(id, 3, "active", `{"title":"changed"}`, true),
+		fmt.Sprintln(other, 4, "active", `{"title":"from the phone"}`, false),
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
 }
 
