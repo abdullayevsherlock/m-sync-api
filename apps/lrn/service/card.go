@@ -1,8 +1,11 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"errors"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -10,6 +13,8 @@ import (
 	"github.com/abdullayevsherlock/m-sync-api/apps/lrn/dto"
 	"github.com/abdullayevsherlock/m-sync-api/apps/lrn/model"
 )
+
+var ErrNoCard = errors.New("no such card")
 
 // Cards gives all cards, also the dropped ones, so Claude does not make the same card twice.
 func (s *Service) Cards(ctx context.Context) ([]model.Card, error) {
@@ -41,6 +46,40 @@ func (s *Service) AddCards(ctx context.Context, in dto.AddCards) error {
 		}
 		return saved.RowsAffected, keepHistory(tx, next)
 	})
+}
+
+// ChangeCard gives a card I already have a new kind and body, and maybe another place. It stays the
+// same card, so its state and its reviews stay too. The same again changes nothing.
+func (s *Service) ChangeCard(ctx context.Context, in dto.ChangeCard) error {
+	return s.change(ctx, func(tx *gorm.DB, next int64) (int64, error) {
+		var card model.Card
+		err := tx.First(&card, "id = ? and deleted_at is null", in.ID).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return 0, ErrNoCard
+		}
+		if err != nil {
+			return 0, err
+		}
+
+		before := card
+		card.Kind, card.Body = in.Kind, in.Body
+		if in.SubID != nil {
+			card.SubID = in.SubID
+		}
+		if card.Kind == before.Kind && bytes.Equal(card.Body, before.Body) && samePlace(card.SubID, before.SubID) {
+			return 0, nil
+		}
+		card.Rev, card.UpdatedAt = next, later(card.UpdatedAt)
+		saved := tx.Save(&card)
+		if saved.Error != nil {
+			return 0, saved.Error
+		}
+		return saved.RowsAffected, keepHistory(tx, next)
+	})
+}
+
+func samePlace(a, b *uuid.UUID) bool {
+	return a == b || a != nil && b != nil && *a == *b
 }
 
 // keepHistory copies the cards this request made or changed into the history. They are the ones that

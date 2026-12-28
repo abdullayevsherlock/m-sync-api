@@ -3,10 +3,12 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/abdullayevsherlock/m-sync-api/api"
 	"github.com/abdullayevsherlock/m-sync-api/api/live"
 	"github.com/abdullayevsherlock/m-sync-api/apps/lrn/model"
 )
@@ -18,6 +20,16 @@ type Service struct {
 
 func New(db *gorm.DB, phones *live.Phones) *Service {
 	return &Service{db: db, phones: phones}
+}
+
+// later is the time of a change: now, but always after the change before it, also when the phone's
+// clock is ahead of ours. Otherwise the phone would keep its own copy.
+func later(before api.Time) api.Time {
+	now := api.Now()
+	if !now.After(before.Time) {
+		now.Time = before.Add(time.Millisecond)
+	}
+	return now
 }
 
 // change runs a request that may change something: all of it is saved, or nothing. work gives the

@@ -42,6 +42,9 @@ func (s *Service) Sync(ctx context.Context, in dto.Sync) (dto.Sync, error) {
 		for i := range in.Notes {
 			in.Notes[i].Rev = next
 		}
+		for i := range in.Feedback {
+			in.Feedback[i].Rev = next
+		}
 		for i := range in.Reviews {
 			in.Reviews[i].Rev = next
 		}
@@ -52,6 +55,7 @@ func (s *Service) Sync(ctx context.Context, in dto.Sync) (dto.Sync, error) {
 			tx.Clauses(newestWins).Create(&in.Subs),
 			tx.Clauses(newestWins).Create(&in.Cards),
 			tx.Clauses(newestWins).Create(&in.Notes),
+			tx.Clauses(newestWins).Create(&in.Feedback),
 			tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&in.Reviews),
 		} {
 			if saved.Error != nil {
@@ -74,6 +78,7 @@ func (s *Service) Sync(ctx context.Context, in dto.Sync) (dto.Sync, error) {
 			newer.Find(&out.Subs).Error,
 			newer.Find(&out.Cards).Error,
 			newer.Find(&out.Notes).Error,
+			newer.Find(&out.Feedback).Error,
 			newer.Find(&out.Reviews).Error,
 		)
 	})

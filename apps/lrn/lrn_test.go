@@ -142,10 +142,12 @@ func TestKeyAndAddresses(t *testing.T) {
 		{"POST", "/sync", "Bearer wrong", 401, `{"error":"wrong key"}`},
 		{"GET", "/nothing", "Bearer secret", 404, `{"error":"Not Found"}`},
 		// an empty database: every list is there, and is a list
-		{"POST", "/sync", "Bearer secret", 200, `{"rev":0,"cats":[],"subs":[],"cards":[],"notes":[],"reviews":[]}`},
+		{"POST", "/sync", "Bearer secret", 200, `{"rev":0,"cats":[],"subs":[],"cards":[],"notes":[],"feedback":[],"reviews":[]}`},
 		{"GET", "/subs", "Bearer secret", 200, `{"cats":[],"subs":[]}`},
 		{"GET", "/cards", "Bearer secret", 200, `{"cards":[]}`},
 		{"GET", "/notes", "Bearer secret", 200, `{"notes":[]}`},
+		{"GET", "/feedback", "Bearer secret", 200, `{"feedback":[]}`},
+		{"GET", "/feedback", "Bearer wrong", 401, `{"error":"wrong key"}`},
 	} {
 		if code, body := send(t, c.method, url+c.path, c.key, ""); code != c.code || body != c.body {
 			t.Errorf("%s %s with key %q: %d %s", c.method, c.path, c.key, code, body)
@@ -165,14 +167,15 @@ func TestNoKeyNoStart(t *testing.T) {
 func TestSyncKeepsEverything(t *testing.T) {
 	t.Parallel()
 	url := start(t, newDB(t))
-	cat, sub, id, note, review := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
+	cat, sub, id, note, feedback, review := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
 	sent := fmt.Sprintf(`{"rev":0,
 "cats":[{"id":%q,"name":"English","emoji":"💬","colour":3,"pos":1.5,"created_at":"2026-12-01T00:00:00.000Z","updated_at":"2026-12-01T00:00:00.120Z","deleted_at":null}],
 "subs":[{"id":%q,"name":"New words","cat_ids":[%q],"pos":2,"created_at":"2026-12-01T00:00:00.000Z","updated_at":"2026-12-01T00:00:00.123Z","deleted_at":null}],
 "cards":[{"id":%q,"sub_id":%q,"kind":"brand-new kind","state":"some state","body":{"title":"rostgo‘y","points":["z","a"],"cut":"\ud83d","zero":"\u0000","n":1.50},"created_at":"2026-12-01T00:00:00.000Z","updated_at":"2026-12-02T00:00:00.001Z","deleted_at":"2026-12-02T00:00:00.001Z"}],
 "notes":[{"id":%q,"text":"look up mutex","created_at":"2026-12-01T00:00:00.000Z","updated_at":"2026-12-01T00:00:00.000Z","deleted_at":null}],
+"feedback":[{"id":%q,"card_id":%q,"text":"too long 🙈","done":true,"created_at":"2026-12-01T00:00:00.000Z","updated_at":"2026-12-01T00:00:00.000Z","deleted_at":null}],
 "reviews":[{"id":%q,"card_id":%q,"grade":"good","took_ms":5200,"at":"2026-12-22T14:05:00.100Z"}]}`,
-		cat, sub, cat, id, sub, note, review, uuid.NewString()) // a review of a card nobody has is fine
+		cat, sub, cat, id, sub, note, feedback, uuid.NewString(), review, uuid.NewString()) // of a card nobody has: also fine
 	want := strings.Replace(strings.ReplaceAll(sent, "\n", ""), `"rev":0`, `"rev":1`, 1)
 
 	if _, got := send(t, "POST", url+"/sync", "Bearer secret", sent); got != want {
@@ -369,6 +372,80 @@ func TestClaude(t *testing.T) {
 	}
 	call(t, "DELETE", url+"/notes/"+uuid.NewString(), nil, 404)
 	call(t, "DELETE", url+"/notes/7", nil, 400)
+}
+
+// I write feedback on a card, Claude changes the card and marks the feedback as done.
+func TestClaudeChangesACard(t *testing.T) {
+	t.Parallel()
+	dbURL := newDB(t)
+	url, db := start(t, dbURL), open(t, dbURL)
+	at := "2026-12-24T10:00:00.000Z"
+	// Both were written on a phone whose clock is far ahead.
+	c := card(uuid.NewString(), "candid", "2099-01-01T00:00:00.000Z")
+	c["sub_id"] = uuid.NewString()
+	says := func(text string, done bool, deleted any) object {
+		return object{"id": uuid.NewString(), "card_id": c["id"], "text": text, "done": done, "created_at": at, "updated_at": "2099-01-01T00:00:00.000Z", "deleted_at": deleted}
+	}
+	long, old, gone := says("the answer is too long", false, nil), says("done before", true, nil), says("deleted", false, at)
+	review := object{"id": uuid.NewString(), "card_id": c["id"], "grade": "good", "took_ms": 1, "at": at}
+	sync(t, url, object{"rev": 0, "cards": []object{c}, "reviews": []object{review}, "feedback": []object{long, old, gone}})
+
+	if f := list(t, call(t, "GET", url+"/feedback", nil, 200), "feedback", 1)[0]; f["text"] != "the answer is too long" || f["card_id"] != c["id"] {
+		t.Errorf("feedback %v", f)
+	}
+
+	// Twice the same is one change. The card stays the same card, in the same place.
+	change := `{"id":"ignored","state":"inbox","kind":"question","body":{"title":"candid",  "answer":"Honest.","n":1.50}}`
+	for range 2 {
+		call(t, "PUT", url+"/cards/"+c["id"].(string), change, 200)
+	}
+	out := sync(t, url, object{"rev": 1})
+	got := list(t, out, "cards", 1)[0]
+	if out["rev"] != 2.0 || got["id"] != c["id"] || got["state"] != "active" || got["sub_id"] != c["sub_id"] || got["created_at"] != c["created_at"] {
+		t.Errorf("rev %v, card %v", out["rev"], got)
+	}
+	if got["kind"] != "question" || got["body"].(object)["answer"] != "Honest." || got["updated_at"] != "2099-01-01T00:00:00.001Z" {
+		t.Errorf("it is not changed: %v", got)
+	}
+	var versions int64
+	if err := db.Model(&model.CardHistory{}).Where("card_id = ?", c["id"]).Count(&versions).Error; err != nil || versions != 2 {
+		t.Errorf("%d versions in the history, %v", versions, err)
+	}
+
+	// Another place, and nothing else.
+	place := uuid.NewString()
+	call(t, "PUT", url+"/cards/"+c["id"].(string), strings.Replace(change, "{", fmt.Sprintf(`{"sub_id":%q,`, place), 1), 200)
+	if got := list(t, sync(t, url, object{"rev": 2}), "cards", 1)[0]; got["sub_id"] != place {
+		t.Errorf("sub_id %v", got["sub_id"])
+	}
+
+	for range 2 {
+		call(t, "POST", url+"/feedback/"+long["id"].(string)+"/done", nil, 200)
+	}
+	list(t, call(t, "GET", url+"/feedback", nil, 200), "feedback", 0)
+	out = sync(t, url, object{"rev": 3})
+	f := list(t, out, "feedback", 1)[0]
+	if out["rev"] != 4.0 || f["done"] != true || f["deleted_at"] != nil || f["updated_at"] != "2099-01-01T00:00:00.001Z" {
+		t.Errorf("rev %v, feedback %v", out["rev"], f)
+	}
+
+	deleted := card(uuid.NewString(), "gone", at)
+	deleted["deleted_at"] = at
+	sync(t, url, object{"rev": 4, "cards": []object{deleted}})
+	for path, want := range map[string]int{
+		"/cards/" + uuid.NewString():       404,
+		"/cards/" + deleted["id"].(string): 404,
+		"/cards/7":                         400,
+	} {
+		call(t, "PUT", url+path, change, want)
+	}
+	call(t, "PUT", url+"/cards/"+c["id"].(string), `{"kind":"word"}`, 400)
+	for id, want := range map[string]int{uuid.NewString(): 404, gone["id"].(string): 404, "7": 400} {
+		call(t, "POST", url+"/feedback/"+id+"/done", nil, want)
+	}
+	if out := sync(t, url, object{"rev": 0}); out["rev"] != 5.0 {
+		t.Errorf("a refused change raised the rev to %v", out["rev"])
+	}
 }
 
 func TestLive(t *testing.T) {

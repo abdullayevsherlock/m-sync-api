@@ -17,11 +17,14 @@ All under `/api/lrn`. Every request carries the app's key: `Authorization: Beare
 | `GET /subs` | Claude | `{"cats": […], "subs": […]}`, to choose where a card goes |
 | `GET /cards` | Claude | `{"cards": […]}`, also the dropped ones, so Claude does not make the same card twice |
 | `POST /cards` | Claude | New cards, always into the inbox, so nothing gets into my cards before I keep it |
+| `PUT /cards/<id>` | Claude | Changes a card I already have, after I said yes to it |
 | `GET /notes` | Claude | `{"notes": […]}`, my rough notes, to turn into cards |
 | `DELETE /notes/<id>` | Claude | The note has become cards |
+| `GET /feedback` | Claude | `{"feedback": […]}`, what I want changed on a card, without what is done |
+| `POST /feedback/<id>/done` | Claude | The card is changed, or I said that it stays as it is |
 
-The lists Claude gets are without deleted things. `POST` and `DELETE` for Claude answer `{"ok": true}`,
-also the second time. Deleting a note that was never there is `404`.
+The lists Claude gets are without deleted things. `POST`, `PUT` and `DELETE` for Claude answer `{"ok": true}`,
+also the second time. A note, a card or a feedback that was never there is `404`; a deleted card or feedback too.
 
 ## The lists
 
@@ -31,6 +34,7 @@ also the second time. Deleting a note that was never there is `404`.
 | `subs` | `name`, `cat_ids` (the first one is its home; a second one is rare), `pos` |
 | `cards` | `sub_id` (null = no place yet), `kind`, `state`, `body` |
 | `notes` | `text` |
+| `feedback` | `card_id`, `text`, `done` (true or false) |
 | `reviews` | `card_id`, `grade`, `took_ms`, `at` |
 
 - All have `id`. All but `reviews` also have `created_at` (never changes), `updated_at` and `deleted_at`
@@ -38,6 +42,8 @@ also the second time. Deleting a note that was never there is `404`.
 - `pos` is a number: the smaller one is shown first.
 - `state`: `inbox` (waits for me), `active` (I review it), `dropped` (I did not want it).
 - `grade`: `forgot`, `good`, or `seen` for a thought that was only read.
+- `feedback` is a few words of mine about one card: what I did not like, or want changed a little. I write it in the
+  app, Claude marks it `done`. The app shows only what is not done, and lets me change or delete it until then.
 - When a card comes back, and which days were done, is **not** sent: the app works it out from the reviews.
 
 ### `body`: what is on a card
@@ -135,8 +141,10 @@ a second.
 - One sync at a time. While connected, it syncs a few seconds after a change, and when it opens.
 - On `409`: set `rev` to 0, mark everything as not sent, sync again. So the phone fills an empty
   database by itself. (After restoring a backup, sync the phone before Claude adds cards.)
-- **The categories it starts with have fixed ids and one fixed old `updated_at`** in its code. So
-  installing again makes no doubles, and does not undo my changes to them.
+- **It has no cards or categories of its own** (from 0.6.0). A new phone is empty until its first sync, and gets
+  everything from here.
+- **A list that is not in the answer is one this backend does not know yet.** What was sent in it does not count as
+  sent, and waits for a newer backend.
 
 ## Live
 
@@ -155,6 +163,23 @@ It is about being real time. WebSocket is only today's way to do it, so nothing 
 ```
 
 The backend sets `state` to `inbox`, and the times. A card whose id is already there stays as it is.
+
+## Claude changes a card I have
+
+`PUT /cards/<id>`, after I wrote feedback on it, or asked for the change in a chat. Claude shows me the change first.
+
+```json
+{"kind": "word", "body": {"title": "candid", "answer": "…", "uzbek": "…"}}
+```
+
+- `body` is the whole new one: a field that is not in it is gone. `sub_id` moves the card to another place; without it,
+  the card stays where it is.
+- **It stays the same card**: its id, `state`, `created_at` and reviews do not change. The version before is in
+  `lrn_card_history`.
+- The same `kind`, `body` and place again changes nothing.
+- The newest change wins here too, for the whole card: if I keep or drop a card on a phone that has not heard about
+  Claude's change yet, the phone's copy wins. The lost one is in the history. Cards I already review are safe from
+  this, because the app does not change them.
 
 ## Errors
 
@@ -182,7 +207,6 @@ The backend sets `state` to `inbox`, and the times. A card whose id is already t
 Each of these can be added later without breaking what is above.
 
 - **Suggestions** ("too much on one card, split it"): a new list. The app has no place for them yet.
-- **Claude changing a card I already have.**
 - **Bringing back an old version of a card.** The history is there. It must be saved as a new change, with a
   later `updated_at`, or the phone's copy wins.
 - **Taking back an answer.** Reviews can get a `deleted_at` when the app has an undo.

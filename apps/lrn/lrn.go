@@ -28,6 +28,7 @@ func Start(g *echo.Group, db *gorm.DB, key string) error {
 	sub := handler.Sub{Service: s}
 	card := handler.Card{Service: s}
 	note := handler.Note{Service: s}
+	feedback := handler.Feedback{Service: s}
 
 	g.Use(api.NeedKey(key))
 
@@ -40,7 +41,10 @@ func Start(g *echo.Group, db *gorm.DB, key string) error {
 	g.GET("/subs", sub.List)
 	g.GET("/cards", card.List)
 	g.POST("/cards", card.Add)
+	g.PUT("/cards/:id", card.Change)
 	g.GET("/notes", note.List)
 	g.DELETE("/notes/:id", note.Delete)
+	g.GET("/feedback", feedback.List)
+	g.POST("/feedback/:id/done", feedback.Done)
 	return nil
 }

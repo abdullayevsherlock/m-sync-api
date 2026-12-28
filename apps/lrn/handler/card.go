@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/labstack/echo/v4"
@@ -26,6 +27,21 @@ func (h Card) Add(c echo.Context) error {
 		return err
 	}
 	if err := h.Service.AddCards(c.Request().Context(), in); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, dto.Ok{Ok: true})
+}
+
+func (h Card) Change(c echo.Context) error {
+	var in dto.ChangeCard
+	if err := api.Read(c, &in); err != nil {
+		return err
+	}
+	err := h.Service.ChangeCard(c.Request().Context(), in)
+	if errors.Is(err, service.ErrNoCard) {
+		return echo.NewHTTPError(http.StatusNotFound, err.Error())
+	}
+	if err != nil {
 		return err
 	}
 	return c.JSON(http.StatusOK, dto.Ok{Ok: true})

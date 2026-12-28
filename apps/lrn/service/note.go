@@ -3,12 +3,10 @@ package service
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	"github.com/abdullayevsherlock/m-sync-api/api"
 	"github.com/abdullayevsherlock/m-sync-api/apps/lrn/model"
 )
 
@@ -32,11 +30,7 @@ func (s *Service) DeleteNote(ctx context.Context, id uuid.UUID) error {
 			return 0, err
 		}
 
-		// A change must be later than the one before, also when the phone's clock is ahead of ours.
-		now := api.Now()
-		if !now.After(note.UpdatedAt.Time) {
-			now.Time = note.UpdatedAt.Add(time.Millisecond)
-		}
+		now := later(note.UpdatedAt)
 		note.Rev, note.UpdatedAt, note.DeletedAt = next, now, &now
 		saved := tx.Save(&note)
 		return saved.RowsAffected, saved.Error

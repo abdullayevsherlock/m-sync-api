@@ -134,13 +134,19 @@ func TestPhonesEndUpTheSame(t *testing.T) {
 		})
 	}
 	wg.Go(func() {
-		for range 100 {
+		for i := range 100 {
 			id := uuid.New()
 			body := fmt.Sprintf(`{"cards":[{"id":%q,"kind":"word","body":{"title":"from Claude"}}]}`, id)
 			if code, out := send(t, "POST", url+"/cards", "Bearer secret", body); code != 200 {
 				t.Errorf("add: %d %s", code, out)
 			}
 			added[id] = true
+			// and changes one now and then, that a phone may have changed or deleted meanwhile
+			if i%3 == 0 {
+				if code, out := send(t, "PUT", url+"/cards/"+id.String(), "Bearer secret", `{"kind":"word","body":{"title":"better"}}`); code != 200 && code != 404 {
+					t.Errorf("change: %d %s", code, out)
+				}
+			}
 		}
 	})
 	wg.Wait()

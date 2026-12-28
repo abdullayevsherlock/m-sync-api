@@ -12,6 +12,7 @@ func Migrate(db *gorm.DB) error {
 		&Card{},
 		&CardHistory{},
 		&Note{},
+		&Feedback{},
 		&Review{},
 	)
 	if err != nil {

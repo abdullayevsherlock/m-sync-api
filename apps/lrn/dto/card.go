@@ -16,6 +16,14 @@ type AddCards struct {
 	Cards []NewCard `json:"cards" validate:"required,dive"`
 }
 
+// ChangeCard is the whole new card. Without a sub_id it stays in its place.
+type ChangeCard struct {
+	ID    uuid.UUID       `param:"id" json:"-"`
+	SubID *uuid.UUID      `json:"sub_id"`
+	Kind  string          `json:"kind" validate:"required"`
+	Body  json.RawMessage `json:"body" validate:"required"`
+}
+
 type NewCard struct {
 	ID    uuid.UUID       `json:"id" validate:"required"`
 	SubID *uuid.UUID      `json:"sub_id"`
