@@ -51,9 +51,34 @@ It is the app's own business. The backend keeps it as it is and never looks insi
 | `question` | `title`, `ask`, `answer` | `code`, `example`, `example_label` |
 | `say` | `title`, `ask`, `answer` | `points` (a list: what a good answer says) |
 | `thought` | `title` (the quote or idea) | `ask` |
+| `html` | `title`, `ask`, `answer`, `front`, `back` | |
 
 Every kind can have `from`: where the card came from, or who said it. All are text, except `points`.
 In `example`, `*stars*` make a word strong.
+
+### An `html` card
+
+`front` and `back` are HTML, each the whole side of the card: Claude draws everything on it. `title`, `ask` and
+`answer` say the same in plain text, for the lists, for an app that can't show the page, and for Claude.
+
+- **It only shows and moves.** Every touch belongs to the card (tap turns it, swipes answer), so no buttons or links,
+  and nothing scrolls: it has to fit a small phone (320 x 420) and a tall one (371 x 720), with letters up to 1.3 times bigger.
+- **Everything is in it**: `<style>`, `<script>`, SVG, and `data:` for a picture or another font. The network is closed.
+  Big files are still for later (below).
+- **CSS animations stand still until the side is up.** A script gets the events `up` and `down` on `window`.
+- **The app tells the card about itself, and forces nothing** (the owner, 2026-12-25: "don't force them, just give
+  context"). Who makes the card takes all of it, a part, or nothing. Every card is told:
+
+  | As | What |
+  |---|---|
+  | CSS variables | colours of now: `--card`, `--card2`, `--lip`, `--ink`, `--ink2`, `--mark`, `--accent`, `--accent-ink`, `--good`, `--bad`; its category's `--band`, `--band-ink`; every category's `--c0`…`--c5`, `--c0-ink`…; texts for `content:` `--place` ("SWE, Go"), `--emoji`, `--from`; `--letters` (1 to 1.3, the phone's letter size) |
+  | classes on `html` | `day` or `night`, `front` or `back`, `up` |
+  | `app` in a script | `night`, `side`, `letters`, `category`, `sub`, `emoji`, `card` (`title`, `ask`, `answer`, `from`), `colours` |
+  | fonts | `MPLUSRounded` (500, 700, 800), `Literata` (600, 700) |
+
+- **The look of the app's own cards, for a card that asks:** `<link rel="stylesheet" href="card.css">` (from Learner 0.5.1).
+  Then `<div class="band"></div>`, `<main>`, `<footer>`, `h1`, `h2`, `.answer`, `.box`, `.stage` and the rest are there,
+  and what is too much for the card gets smaller. Its pieces are described in the file: `learner/app/assets/card.css`.
 
 ## Sync
 
@@ -161,7 +186,8 @@ Each of these can be added later without breaking what is above.
 - **Bringing back an old version of a card.** The history is there. It must be saved as a new change, with a
   later `updated_at`, or the phone's copy wins.
 - **Taking back an answer.** Reviews can get a `deleted_at` when the app has an undo.
-- **Pictures, sounds and HTML as files**: they get their own address and never go inside `body`.
+- **Pictures, sounds and other files**: they get their own address and never go inside `body`. The text of an
+  `html` card is not a file: it is in `body`, at most 40,000 characters a side.
 - **More kinds of live events**, and syncing while the app is closed.
 
 The key is never in Learner's repo, because it is public: it is given when the app is built.
